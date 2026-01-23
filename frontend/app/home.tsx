@@ -683,7 +683,13 @@ export default function HomeScreen() {
       </Animated.ScrollView>
 
       {/* Bottom Navigation */}
-      <BottomNav activeRoute="home" />
+      <BottomNav 
+        activeRoute="home" 
+        onQuickAdd={(type) => {
+          setSelectedHabitType(type);
+          setModalVisible(true);
+        }}
+      />
 
       {/* Habit Input Modal */}
       <HabitInputModal

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Platform, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import QuickAddModal from './QuickAddModal';
 
 interface NavItem {
   name: string;
@@ -13,10 +14,12 @@ interface NavItem {
 interface BottomNavProps {
   activeRoute?: string;
   onNavigate?: (route: string) => void;
+  onQuickAdd?: (type: 'sleep' | 'activity' | 'screen' | 'reflection') => void;
 }
 
-export default function BottomNav({ activeRoute = 'home', onNavigate }: BottomNavProps) {
+export default function BottomNav({ activeRoute = 'home', onNavigate, onQuickAdd }: BottomNavProps) {
   const router = useRouter();
+  const [quickAddVisible, setQuickAddVisible] = useState(false);
 
   const navItems: NavItem[] = [
     { name: 'home', icon: 'home', label: 'Beranda', route: '/home' },
@@ -27,10 +30,21 @@ export default function BottomNav({ activeRoute = 'home', onNavigate }: BottomNa
   ];
 
   const handlePress = (item: NavItem) => {
+    if (item.name === 'add') {
+      setQuickAddVisible(true);
+      return;
+    }
+
     if (onNavigate) {
       onNavigate(item.name);
     } else {
       router.push(item.route);
+    }
+  };
+
+  const handleQuickAddSelect = (type: 'sleep' | 'activity' | 'screen' | 'reflection') => {
+    if (onQuickAdd) {
+      onQuickAdd(type);
     }
   };
 
@@ -74,6 +88,13 @@ export default function BottomNav({ activeRoute = 'home', onNavigate }: BottomNa
           );
         })}
       </View>
+
+      {/* Quick Add Modal */}
+      <QuickAddModal
+        visible={quickAddVisible}
+        onClose={() => setQuickAddVisible(false)}
+        onSelectType={handleQuickAddSelect}
+      />
     </View>
   );
 }

@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import BottomNav from '@/components/BottomNav';
 import EditHabitModal from '@/components/EditHabitModal';
+import HabitInputModal from '@/components/HabitInputModal';
 import { Skeleton } from '@/components/SkeletonLoader';
 import { habitsService, Habit } from '@/services/habits';
 import { reflectionsService, Reflection } from '@/services/reflections';
 
 export default function HabitsScreen() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(new Date());
@@ -20,6 +23,12 @@ export default function HabitsScreen() {
   const [selectedHabit, setSelectedHabit] = useState<Habit | null>(null);
   const [selectedReflection, setSelectedReflection] = useState<Reflection | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
+
+  // Quick add modal states
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedHabitType, setSelectedHabitType] = useState<'sleep' | 'activity' | 'screen' | 'reflection' | null>(null);
+  const [todayHabit, setTodayHabit] = useState<Habit | null>(null);
+  const [todayReflection, setTodayReflection] = useState<Reflection | null>(null);
 
   useEffect(() => {
     loadData();
@@ -35,6 +44,12 @@ export default function HabitsScreen() {
       ]);
       setHabits(habitsData);
       setReflections(reflectionsData);
+      
+      // Load today's data for quick add
+      const todayHabitData = await habitsService.getTodayHabit();
+      const todayReflectionData = await reflectionsService.getTodayReflection();
+      setTodayHabit(todayHabitData);
+      setTodayReflection(todayReflectionData);
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
@@ -161,6 +176,47 @@ export default function HabitsScreen() {
     } catch (error: any) {
       console.error('Error updating:', error);
       Alert.alert('Error', error.response?.data?.error || 'Gagal memperbarui data');
+    }
+  };
+
+  const handleSaveHabit = async (value: number | string) => {
+    if (!selectedHabitType) return;
+
+    try {
+      const formatter = new Intl.DateTimeFormat('en-CA', { 
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+      const today = formatter.format(new Date());
+
+      if (selectedHabitType === 'reflection') {
+        await reflectionsService.createReflection({
+          date: today,
+          mood: value as string,
+          notes: '',
+        });
+        Alert.alert('Berhasil', 'Refleksi harian berhasil disimpan!');
+      } else {
+        const updatedData: any = { date: today };
+
+        if (selectedHabitType === 'sleep') {
+          updatedData.sleep_hours = value as number;
+        } else if (selectedHabitType === 'activity') {
+          updatedData.activity_minutes = value as number;
+        } else if (selectedHabitType === 'screen') {
+          updatedData.screen_time_minutes = Math.round((value as number) * 60);
+        }
+
+        await habitsService.createHabit(updatedData);
+        Alert.alert('Berhasil', 'Data kebiasaan berhasil disimpan!');
+      }
+
+      await loadData();
+    } catch (error: any) {
+      console.error('Error saving habit:', error);
+      Alert.alert('Error', error.response?.data?.error || 'Gagal menyimpan data');
     }
   };
 
@@ -312,7 +368,7 @@ export default function HabitsScreen() {
                 <Ionicons name="moon" size={20} color="#2FA4A9" />
               </View>
               <Text className="text-2xl font-bold text-text mt-3" style={{ fontFamily: 'PlusJakartaSans-Bold' }}>
-                {longestSleep}h
+                {longestSleep} jam
               </Text>
               <Text className="text-xs text-gray-500" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
                 Tidur terlama
@@ -336,7 +392,7 @@ export default function HabitsScreen() {
                 <Ionicons name="phone-portrait" size={20} color="#F97316" />
               </View>
               <Text className="text-2xl font-bold text-text mt-3" style={{ fontFamily: 'PlusJakartaSans-Bold' }}>
-                {leastScreen === 999 ? '0' : (leastScreen / 60).toFixed(1)}h
+                {leastScreen === 999 ? '0' : (leastScreen / 60).toFixed(1)} jam
               </Text>
               <Text className="text-xs text-gray-500" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
                 Layar terendah
@@ -458,7 +514,13 @@ export default function HabitsScreen() {
       </ScrollView>
 
       {/* Bottom Navigation */}
-      <BottomNav activeRoute="habits" />
+      <BottomNav 
+        activeRoute="habits"
+        onQuickAdd={(type) => {
+          setSelectedHabitType(type);
+          setModalVisible(true);
+        }}
+      />
 
       {/* Edit Modal */}
       <EditHabitModal
@@ -468,6 +530,24 @@ export default function HabitsScreen() {
         date={selectedDate}
         onClose={() => setEditModalVisible(false)}
         onSave={handleSaveEdit}
+      />
+
+      {/* Quick Add Modal */}
+      <HabitInputModal
+        visible={modalVisible}
+        habitType={selectedHabitType}
+        currentValue={
+          selectedHabitType === 'sleep' ? todayHabit?.sleep_hours :
+          selectedHabitType === 'activity' ? todayHabit?.activity_minutes :
+          selectedHabitType === 'screen' ? (todayHabit?.screen_time_minutes ? todayHabit.screen_time_minutes / 60 : undefined) :
+          selectedHabitType === 'reflection' ? todayReflection?.mood :
+          undefined
+        }
+        onClose={() => {
+          setModalVisible(false);
+          setSelectedHabitType(null);
+        }}
+        onSave={handleSaveHabit}
       />
     </View>
   );

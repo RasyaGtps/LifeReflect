@@ -4,8 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BottomNav from '@/components/BottomNav';
+import HabitInputModal from '@/components/HabitInputModal';
+import AboutModal from '@/components/AboutModal';
 import { Skeleton, SkeletonCircle } from '@/components/SkeletonLoader';
 import { authService } from '@/services/auth';
+import { habitsService, Habit } from '@/services/habits';
+import { reflectionsService, Reflection } from '@/services/reflections';
 
 interface User {
   id: number;
@@ -20,6 +24,15 @@ export default function ProfileScreen() {
   const [user, setUser] = useState<User | null>(null);
   const [daysActive, setDaysActive] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  // Quick add modal states
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedHabitType, setSelectedHabitType] = useState<'sleep' | 'activity' | 'screen' | 'reflection' | null>(null);
+  const [todayHabit, setTodayHabit] = useState<Habit | null>(null);
+  const [todayReflection, setTodayReflection] = useState<Reflection | null>(null);
+  
+  // About modal state
+  const [aboutModalVisible, setAboutModalVisible] = useState(false);
 
   useEffect(() => {
     loadUser();
@@ -45,8 +58,15 @@ export default function ProfileScreen() {
 
       // Then fetch fresh data from backend
       try {
-        const freshUserData = await authService.me();
+        const [freshUserData, todayHabitData, todayReflectionData] = await Promise.all([
+          authService.me(),
+          habitsService.getTodayHabit(),
+          reflectionsService.getTodayReflection(),
+        ]);
+        
         setUser(freshUserData);
+        setTodayHabit(todayHabitData);
+        setTodayReflection(todayReflectionData);
         
         // Update AsyncStorage with fresh data
         await AsyncStorage.setItem('user', JSON.stringify(freshUserData));
@@ -87,6 +107,47 @@ export default function ProfileScreen() {
         },
       ]
     );
+  };
+
+  const handleSaveHabit = async (value: number | string) => {
+    if (!selectedHabitType) return;
+
+    try {
+      const formatter = new Intl.DateTimeFormat('en-CA', { 
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+      const today = formatter.format(new Date());
+
+      if (selectedHabitType === 'reflection') {
+        await reflectionsService.createReflection({
+          date: today,
+          mood: value as string,
+          notes: '',
+        });
+        Alert.alert('Berhasil', 'Refleksi harian berhasil disimpan!');
+      } else {
+        const updatedData: any = { date: today };
+
+        if (selectedHabitType === 'sleep') {
+          updatedData.sleep_hours = value as number;
+        } else if (selectedHabitType === 'activity') {
+          updatedData.activity_minutes = value as number;
+        } else if (selectedHabitType === 'screen') {
+          updatedData.screen_time_minutes = Math.round((value as number) * 60);
+        }
+
+        await habitsService.createHabit(updatedData);
+        Alert.alert('Berhasil', 'Data kebiasaan berhasil disimpan!');
+      }
+
+      await loadUser();
+    } catch (error: any) {
+      console.error('Error saving habit:', error);
+      Alert.alert('Error', error.response?.data?.error || 'Gagal menyimpan data');
+    }
   };
 
   const getRoleBadgeColor = (role: string) => {
@@ -224,11 +285,11 @@ export default function ProfileScreen() {
               style={styles.menuItem}
               onPress={() => router.push('/edit-profile')}
             >
-              <View className="flex-row items-center flex-1">
+              <View style={styles.menuItemContent}>
                 <View style={[styles.menuIcon, { backgroundColor: '#E6F7F8' }]}>
                   <Ionicons name="person-outline" size={20} color="#2FA4A9" />
                 </View>
-                <Text className="text-base font-semibold text-text ml-3" style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}>
+                <Text style={styles.menuItemText}>
                   Edit Profile
                 </Text>
               </View>
@@ -237,12 +298,15 @@ export default function ProfileScreen() {
 
             <View style={styles.divider} />
 
-            <TouchableOpacity style={styles.menuItem}>
-              <View className="flex-row items-center flex-1">
+            <TouchableOpacity 
+              style={styles.menuItem}
+              onPress={() => setAboutModalVisible(true)}
+            >
+              <View style={styles.menuItemContent}>
                 <View style={[styles.menuIcon, { backgroundColor: '#F3F4F6' }]}>
                   <Ionicons name="information-circle-outline" size={20} color="#6B7280" />
                 </View>
-                <Text className="text-base font-semibold text-text ml-3" style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}>
+                <Text style={styles.menuItemText}>
                   About LifeReflect
                 </Text>
               </View>
@@ -270,7 +334,37 @@ export default function ProfileScreen() {
       </ScrollView>
 
       {/* Bottom Navigation */}
-      <BottomNav activeRoute="profile" />
+      <BottomNav 
+        activeRoute="profile"
+        onQuickAdd={(type) => {
+          setSelectedHabitType(type);
+          setModalVisible(true);
+        }}
+      />
+
+      {/* Quick Add Modal */}
+      <HabitInputModal
+        visible={modalVisible}
+        habitType={selectedHabitType}
+        currentValue={
+          selectedHabitType === 'sleep' ? todayHabit?.sleep_hours :
+          selectedHabitType === 'activity' ? todayHabit?.activity_minutes :
+          selectedHabitType === 'screen' ? (todayHabit?.screen_time_minutes ? todayHabit.screen_time_minutes / 60 : undefined) :
+          selectedHabitType === 'reflection' ? todayReflection?.mood :
+          undefined
+        }
+        onClose={() => {
+          setModalVisible(false);
+          setSelectedHabitType(null);
+        }}
+        onSave={handleSaveHabit}
+      />
+
+      {/* About Modal */}
+      <AboutModal
+        visible={aboutModalVisible}
+        onClose={() => setAboutModalVisible(false)}
+      />
     </View>
   );
 }
@@ -324,6 +418,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 12,
+  },
+  menuItemContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  menuItemText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#2E2E2E',
+    marginLeft: 16,
+    fontFamily: 'PlusJakartaSans-SemiBold',
   },
   menuIcon: {
     width: 40,
