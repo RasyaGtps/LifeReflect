@@ -23,6 +23,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [daysActive, setDaysActive] = useState(0);
+  const [completionRate, setCompletionRate] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // Quick add modal states
@@ -58,15 +59,17 @@ export default function ProfileScreen() {
 
       // Then fetch fresh data from backend
       try {
-        const [freshUserData, todayHabitData, todayReflectionData] = await Promise.all([
+        const [freshUserData, todayHabitData, todayReflectionData, habitStats] = await Promise.all([
           authService.me(),
           habitsService.getTodayHabit(),
           reflectionsService.getTodayReflection(),
+          habitsService.getHabitStats(),
         ]);
         
         setUser(freshUserData);
         setTodayHabit(todayHabitData);
         setTodayReflection(todayReflectionData);
+        setCompletionRate(habitStats.completion_rate);
         
         // Update AsyncStorage with fresh data
         await AsyncStorage.setItem('user', JSON.stringify(freshUserData));
@@ -274,7 +277,7 @@ export default function ProfileScreen() {
               <View className="flex-row items-center justify-between mb-2">
                 <Ionicons name="trophy" size={20} color="#FFD93D" />
               </View>
-              <Text className="text-2xl font-bold text-text">89%</Text>
+              <Text className="text-2xl font-bold text-text">{completionRate}%</Text>
               <Text className="text-xs text-gray-500">Completion</Text>
             </View>
           </View>

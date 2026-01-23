@@ -299,13 +299,11 @@ export default function StatisticsScreen() {
             <View key="overview-content">
           <View className="flex-row gap-3 mb-3">
             <View className="flex-1 bg-white rounded-2xl p-4 shadow-sm border border-gray-50">
-              <View className="flex-row items-center mb-2">
+              <View style={styles.statHeader}>
                 <View style={[styles.iconBadge, { backgroundColor: '#E6F7F8' }]}>
                   <Ionicons name="flame" size={16} color="#FF6B6B" />
                 </View>
-                <Text className="text-xs text-gray-500 ml-2" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-                  Streak
-                </Text>
+                <Text style={styles.statLabel}>Streak</Text>
               </View>
               <Text className="text-2xl font-bold text-text" style={{ fontFamily: 'PlusJakartaSans-Bold' }}>
                 {stats.streak}
@@ -316,13 +314,11 @@ export default function StatisticsScreen() {
             </View>
 
             <View className="flex-1 bg-white rounded-2xl p-4 shadow-sm border border-gray-50">
-              <View className="flex-row items-center mb-2">
+              <View style={styles.statHeader}>
                 <View style={[styles.iconBadge, { backgroundColor: '#FEF3C7' }]}>
                   <Ionicons name="checkmark-circle" size={16} color="#F59E0B" />
                 </View>
-                <Text className="text-xs text-gray-500 ml-2" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-                  Konsistensi
-                </Text>
+                <Text style={styles.statLabel}>Konsistensi</Text>
               </View>
               <Text className="text-2xl font-bold text-text" style={{ fontFamily: 'PlusJakartaSans-Bold' }}>
                 {stats.consistency}%
@@ -335,13 +331,11 @@ export default function StatisticsScreen() {
 
           <View className="flex-row gap-3">
             <View className="flex-1 bg-white rounded-2xl p-4 shadow-sm border border-gray-50">
-              <View className="flex-row items-center mb-2">
+              <View style={styles.statHeader}>
                 <View style={[styles.iconBadge, { backgroundColor: '#DBEAFE' }]}>
                   <Ionicons name="calendar" size={16} color="#5B8DEF" />
                 </View>
-                <Text className="text-xs text-gray-500 ml-2" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-                  Total Hari
-                </Text>
+                <Text style={styles.statLabel}>Total Hari</Text>
               </View>
               <Text className="text-2xl font-bold text-text" style={{ fontFamily: 'PlusJakartaSans-Bold' }}>
                 {stats.totalDays}
@@ -352,13 +346,11 @@ export default function StatisticsScreen() {
             </View>
 
             <View className="flex-1 bg-white rounded-2xl p-4 shadow-sm border border-gray-50">
-              <View className="flex-row items-center mb-2">
+              <View style={styles.statHeader}>
                 <View style={[styles.iconBadge, { backgroundColor: '#E9D5FF' }]}>
                   <Ionicons name="trophy" size={16} color="#A855F7" />
                 </View>
-                <Text className="text-xs text-gray-500 ml-2" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-                  Pencapaian
-                </Text>
+                <Text style={styles.statLabel}>Pencapaian</Text>
               </View>
               <Text className="text-2xl font-bold text-text" style={{ fontFamily: 'PlusJakartaSans-Bold' }}>
                 {stats.achievements}
@@ -657,6 +649,17 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  statHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginLeft: 8,
+    fontFamily: 'PlusJakartaSans-Regular',
   },
   bar: {
     width: '70%',
